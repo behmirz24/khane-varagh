@@ -184,7 +184,7 @@ function usefulMove(piles){
 function scoreOf(piles, undoPenalty){
   let remaining=0, acesTop=0;
   for(let i=0;i<4;i++){ remaining+=piles[i].length;
-    const t=topOf(piles,i); if(t && t.r===14) acesTop++; }
+    const t=piles[i][0]; if(t && t.r===14) acesTop++; }
   const extra=remaining-acesTop;
   const pct=Math.max(0, acesTop*25-extra-(undoPenalty||0));
   return {remaining:remaining, acesTop:acesTop, extra:extra, pct:pct};
@@ -321,9 +321,9 @@ function checkEnd(){
   const sc=scoreOf(piles);
   let recordNote="";
   try{
-    const best=JSON.parse(localStorage.getItem("kv_best")||"null");
+    const best=JSON.parse(localStorage.getItem("kv_best2")||"null");
     if(!best || sc.pct>best.pct || (sc.pct===best.pct && finalTime<best.time)){
-      localStorage.setItem("kv_best", JSON.stringify({pct:sc.pct, time:Math.round(finalTime)}));
+      localStorage.setItem("kv_best2", JSON.stringify({pct:sc.pct, time:Math.round(finalTime)}));
       recordNote=" رکورد جدید! 🏆";
     }else{
       recordNote=" بهترین رکوردت: "+fa(best.pct)+"٪ در "+fmtTime(best.time);
@@ -334,7 +334,7 @@ function checkEnd(){
     (sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
     fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.") +
     " زمان: "+fmtTime(finalTime)+"."+recordNote+
-    " برگ‌های بالا: "+[0,1,2,3].map(i=>{const t=topOf(piles,i);return t?cardName(t):"خالی";}).join("، ")+".";
+    " برگ‌های بالای ستون: "+[0,1,2,3].map(i=>{const t=piles[i][0];return t?cardName(t):"خالی";}).join("، ")+".";
   setTimeout(()=>{ if(over) document.getElementById("overlay").classList.add("show"); },1500);
   return true;
 }
