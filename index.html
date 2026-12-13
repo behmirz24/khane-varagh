@@ -124,7 +124,7 @@
   <div class="chips">
     <span class="chip">ورق باقی‌مانده: <b id="deckCount">۵۲</b></span>
     <span class="chip">حذف‌شده: <b id="goneCount">۰</b></span>
-    <span class="chip" id="undoChip" style="display:none">جریمه برگشت: <b id="undoCount">۰</b>٪</span>
+    <span class="chip" id="undoChip" style="display:none">زمان اضافه: <b id="undoCount">۰</b> ثانیه</span>
     <span class="chip">⏱ <b id="timer">۰:۰۰</b></span>
   </div>
 </header>
@@ -134,7 +134,7 @@
 
 <div id="controls">
   <button id="dealBtn">چهار تای بعدی 🂠</button>
-  <button id="undoBtn" class="ghost">برگشت (−۱٪ و +۱۰ ثانیه)</button>
+  <button id="undoBtn" class="ghost">برگشت (+۱۰ ثانیه)</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
 </div>
 <footer>هدف: آخرش فقط چهار تا تک بمونه = ۱۰۰٪<br>روی برگ‌های زیرین بزن تا واضح ببینیشون</footer>
@@ -277,7 +277,7 @@ function render(){
   document.getElementById("dealBtn").disabled=!deck.length||over;
   document.getElementById("undoBtn").disabled=!history.length||over;
   document.getElementById("undoChip").style.display=undoCount?"":"none";
-  document.getElementById("undoCount").textContent="−"+fa(undoCount);
+  document.getElementById("undoCount").textContent="+"+fa(penaltySec);
 }
 
 function tapCard(i,el){
@@ -316,7 +316,7 @@ function checkEnd(){
   if(deck.length) return false;
   if(anyDiscard(piles) || usefulMove(piles)) return false;
   over=true; clearInterval(timerInt); finalTime=elapsed(); tickTimer(); render();
-  const sc=scoreOf(piles, undoCount);
+  const sc=scoreOf(piles);
   let recordNote="";
   try{
     const best=JSON.parse(localStorage.getItem("kv_best")||"null");
@@ -331,7 +331,6 @@ function checkEnd(){
   document.getElementById("finalSub").textContent=
     (sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
     fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.") +
-    (undoCount ? " جریمه برگشت: −"+fa(undoCount)+"٪" : "") +
     " زمان: "+fmtTime(finalTime)+"."+recordNote;
   setTimeout(()=>document.getElementById("overlay").classList.add("show"),450);
   return true;
@@ -342,12 +341,12 @@ document.getElementById("undoBtn").onclick=()=>{
   if(!history.length||busy) return;
   restore(history.pop()); selected=null; over=false; undoCount++; penaltySec+=10;
   tickTimer(); render();
-  setMsg("برگشتیم عقب؛ ۱٪ کم و ۱۰ ثانیه به زمانت اضافه شد.");
+  setMsg("برگشتیم عقب؛ ۱۰ ثانیه به زمانت اضافه شد.");
 };
 document.getElementById("newBtn").onclick=newGame;
 document.getElementById("againBtn").onclick=newGame;
 document.getElementById("shareBtn").onclick=()=>{
-  const sc=scoreOf(piles, undoCount);
+  const sc=scoreOf(piles);
   const text="من توی فال درصد "+fa(sc.pct)+"٪ گرفتم، در "+fmtTime(finalTime)+"! 🃏 تو چند می‌گیری؟";
   const url=location.href;
   if(window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink){
