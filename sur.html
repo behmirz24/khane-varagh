@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>خانه ورق — سور</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  body{margin:0;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#0d5c43 0%,#063d2e 55%,#042a20 100%);color:#f3e9cf;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;}
+  #studioMark{position:fixed;top:14px;left:14px;width:34px;height:34px;opacity:.55;z-index:3;pointer-events:none;}
+  #studioMark img{width:100%;height:100%;display:block;}
+  header{text-align:center;padding:14px 12px 4px;}
+  .house{font-size:13px;letter-spacing:2px;color:#ffd968;opacity:.85;}
+  h1{margin:2px 0 8px;font-size:34px;color:#ffd968;text-shadow:0 2px 0 rgba(0,0,0,.35);}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 10px;}
+  .chip{background:rgba(0,0,0,.28);border:1px solid rgba(255,217,104,.35);border-radius:999px;padding:5px 12px;font-size:13px;}
+  .chip b{color:#ffd968;}
+  #msg{text-align:center;min-height:24px;padding:8px 16px 0;font-size:15px;color:#ffe9a8;}
+  .zone{padding:8px 12px;}
+  .zoneTitle{font-size:13px;color:#9fd8c2;margin-bottom:6px;text-align:center;}
+  .cards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:96px;align-items:flex-start;}
+  .card{width:62px;height:88px;border-radius:10px;background:#fffdf6;box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.08);display:flex;flex-direction:column;justify-content:space-between;padding:6px 7px;position:relative;transition:transform .15s ease,box-shadow .15s ease;}
+  .card.red{color:#c62828;} .card.black{color:#1c2733;}
+  .card .corner{font-weight:900;line-height:1.05;font-size:17px;white-space:nowrap;}
+  .card .corner small{font-size:.78em;}
+  .card .pip{align-self:center;font-size:30px;line-height:1;}
+  .card .corner.bottom{transform:rotate(180deg);align-self:flex-end;}
+  .card.back{background:repeating-linear-gradient(45deg,#7a1f1f 0 8px,#5f1616 8px 16px);border:3px solid #f3e9cf;}
+  .card.clickable{cursor:pointer;}
+  .card.selected{transform:translateY(-10px);box-shadow:0 0 0 3px #ffd968,0 10px 18px rgba(0,0,0,.5);}
+  .card.picked{transform:translateY(-6px);box-shadow:0 0 0 3px #4ade80,0 10px 18px rgba(0,0,0,.5);}
+  .card.hint{box-shadow:0 0 0 2px rgba(74,222,128,.65),0 4px 12px rgba(0,0,0,.45);}
+  #tableZone{background:rgba(0,0,0,.18);border-top:1px solid rgba(255,217,104,.25);border-bottom:1px solid rgba(255,217,104,.25);margin:6px 0;}
+  .controls{display:flex;gap:10px;justify-content:center;padding:10px 12px;flex-wrap:wrap;}
+  button{font-family:inherit;font-size:16px;font-weight:800;border:none;border-radius:14px;padding:12px 20px;cursor:pointer;background:linear-gradient(180deg,#ffd968,#e0a92e);color:#3a2a00;box-shadow:0 4px 0 #9a7014;}
+  button:active{transform:translateY(2px);box-shadow:0 2px 0 #9a7014;}
+  button:disabled{opacity:.4;cursor:default;}
+  button.ghost{background:rgba(0,0,0,.3);color:#f3e9cf;border:1px solid rgba(255,217,104,.4);box-shadow:none;}
+  footer{text-align:center;font-size:12px;color:#7fb5a3;padding:4px 12px 14px;}
+  #overlay{position:fixed;inset:0;background:rgba(2,24,17,.78);display:none;align-items:center;justify-content:center;z-index:5;padding:20px;}
+  #overlay.show{display:flex;}
+  .panel{background:linear-gradient(180deg,#0d5c43,#063d2e);border:2px solid #ffd968;border-radius:22px;padding:26px 22px;text-align:center;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.6);}
+  .panel h2{margin:0 0 8px;color:#ffd968;font-size:26px;}
+  .panel p{line-height:1.9;font-size:15px;}
+</style>
+</head>
+<body>
+<div id="studioMark" aria-hidden="true"><img src="logo.png" alt=""></div>
+<header>
+  <div class="house">خانه ورق 🍊</div>
+  <h1>سور</h1>
+  <div class="chips">
+    <span class="chip">تو: <b id="scoreYou">۰</b></span>
+    <span class="chip">کامپیوتر: <b id="scoreCpu">۰</b></span>
+    <span class="chip">سور تو: <b id="surYou">۰</b></span>
+    <span class="chip">سور کامپیوتر: <b id="surCpu">۰</b></span>
+    <span class="chip">ورق مونده: <b id="deckCount">۰</b></span>
+  </div>
+</header>
+<div id="msg"></div>
+<section class="zone">
+  <div class="zoneTitle">دست کامپیوتر</div>
+  <div class="cards" id="cpuHand"></div>
+</section>
+<section class="zone" id="tableZone">
+  <div class="zoneTitle">میز</div>
+  <div class="cards" id="tableCards"></div>
+</section>
+<section class="zone">
+  <div class="zoneTitle">دست تو</div>
+  <div class="cards" id="yourHand"></div>
+</section>
+<div class="controls">
+  <button id="captureBtn" disabled>بگیر</button>
+  <button id="trailBtn" class="ghost" disabled>بذار روی میز</button>
+  <button id="newBtn" class="ghost">بازی جدید</button>
+</div>
+<footer>با برگت جمع کن تا بشه ۱۱؛ میز رو خالی کنی سور می‌گیری (۵ امتیاز). بازی تا ۶۲.</footer>
+<div id="overlay"><div class="panel">
+  <h2 id="ovTitle"></h2><p id="ovText"></p>
+  <button id="ovBtn">ادامه</button>
+</div></div>
+<script>
+// LOGIC START
+const SUITS=["♠","♥","♣","♦"];
+function makeDeck(){const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({s:s,r:r});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+function val(c){return c.r===14?1:c.r;}
+function captureOptions(card,table){
+  const opts=[];
+  if(card.r===11){const take=table.filter(c=>c.r<=11);if(take.length)opts.push(take);return opts;}
+  if(card.r===12||card.r===13){table.filter(c=>c.r===card.r).forEach(c=>opts.push([c]));return opts;}
+  const need=11-val(card);const nums=table.filter(c=>c.r<=10||c.r===14);
+  const n=nums.length;
+  for(let mask=1;mask<(1<<n);mask++){let sum=0;const set=[];
+    for(let i=0;i<n;i++)if(mask>>i&1){sum+=val(nums[i]);set.push(nums[i]);}
+    if(sum===need)opts.push(set);}
+  return opts;
+}
+function cardPoints(cards){
+  let p=0,clubs=0;
+  for(const c of cards){if(c.s===2)clubs++;
+    if(c.r===14)p+=1; if(c.r===11)p+=1;
+    if(c.r===10&&c.s===3)p+=3; if(c.r===2&&c.s===2)p+=2;}
+  if(clubs>=7)p+=7;
+  return p;
+}
+// LOGIC END
+const fa=n=>String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
+function rankLabel(r){return r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);}
+let deck=[],table=[],hands=[[],[]],captured=[[],[]],scores=[0,0],surs=[0,0];
+let turn=0,selected=null,picked=new Set(),lastCapturer=null,finalDeal=false,busy=false,roundOver=false;
+const $=id=>document.getElementById(id);
+function setMsg(t){$("msg").textContent=t;}
+function cardEl(c,cls){
+  const el=document.createElement("div");
+  el.className="card "+((c.s===1||c.s===3)?"red":"black")+(cls?" "+cls:"");
+  el.innerHTML='<div class="corner">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>'+
+    '<div class="pip">'+SUITS[c.s]+'</div>'+
+    '<div class="corner bottom">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>';
+  return el;
+}
+function render(){
+  $("scoreYou").textContent=fa(scores[0]);$("scoreCpu").textContent=fa(scores[1]);
+  $("surYou").textContent=fa(surs[0]);$("surCpu").textContent=fa(surs[1]);
+  $("deckCount").textContent=fa(deck.length);
+  const cpu=$("cpuHand");cpu.innerHTML="";
+  hands[1].forEach(()=>{const b=document.createElement("div");b.className="card back";cpu.appendChild(b);});
+  const tc=$("tableCards");tc.innerHTML="";
+  const hintCards=new Set();
+  if(selected!==null&&turn===0){captureOptions(hands[0][selected],table).flat().forEach(c=>hintCards.add(c));}
+  table.forEach((c,i)=>{
+    let cls="";
+    if(picked.has(i))cls="picked";else if(hintCards.has(c))cls="hint";
+    if(turn===0&&selected!==null)cls+=" clickable";
+    const el=cardEl(c,cls);
+    el.onclick=()=>tapTable(i);
+    tc.appendChild(el);
+  });
+  const yh=$("yourHand");yh.innerHTML="";
+  hands[0].forEach((c,i)=>{
+    const el=cardEl(c,(selected===i?"selected ":"")+(turn===0&&!busy?"clickable":""));
+    el.onclick=()=>tapHand(i);
+    yh.appendChild(el);
+  });
+  updateButtons();
+}
+function selectedCard(){return selected===null?null:hands[0][selected];}
+function pickedValid(){
+  const card=selectedCard();if(!card||!picked.size)return false;
+  const set=[...picked].map(i=>table[i]);
+  return captureOptions(card,table).some(opt=>opt.length===set.length&&opt.every(c=>set.includes(c)));
+}
+function updateButtons(){
+  $("captureBtn").disabled=!(turn===0&&!busy&&pickedValid());
+  $("trailBtn").disabled=!(turn===0&&!busy&&selected!==null);
+}
+function tapHand(i){
+  if(turn!==0||busy||roundOver)return;
+  selected=(selected===i?null:i);picked.clear();
+  if(selected!==null){
+    const opts=captureOptions(hands[0][i],table);
+    setMsg(opts.length?"برگ‌های میز رو انتخاب کن و «بگیر» رو بزن، یا بذارش روی میز.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
+    if(opts.length===1){picked=new Set(opts[0].map(c=>table.indexOf(c)));}
+  }
+  render();
+}
+function tapTable(i){
+  if(turn!==0||busy||selected===null)return;
+  if(picked.has(i))picked.delete(i);else picked.add(i);
+  render();
+}
+function doPlay(player,handIdx,takeSet){
+  const card=hands[player].splice(handIdx,1)[0];
+  if(takeSet&&takeSet.length){
+    table=table.filter(c=>!takeSet.includes(c));
+    captured[player].push(card,...takeSet);
+    lastCapturer=player;
+    if(table.length===0&&card.r!==11&&!finalDeal&&scores[player]<50){
+      const other=1-player;
+      if(surs[other]>0)surs[other]--;else surs[player]++;
+      return "sur";
+    }
+    return "capture";
+  }
+  table.push(card);
+  return "trail";
+}
+function afterTurn(){
+  selected=null;picked.clear();render();
+  if(hands[0].length===0&&hands[1].length===0){
+    if(deck.length){dealHands();render();maybeCpu();}
+    else endRound();
+    return;
+  }
+  maybeCpu();
+}
+function maybeCpu(){
+  if(turn!==1||roundOver)return;
+  busy=true;render();
+  setTimeout(()=>{cpuMove();busy=false;turn=0;afterTurn();},750);
+}
+function cpuMove(){
+  let best=null;
+  hands[1].forEach((card,i)=>{
+    const opts=captureOptions(card,table);
+    opts.forEach(set=>{
+      let score=cardPoints([card,...set])*10+set.length;
+      if(set.length===table.length&&card.r!==11&&!finalDeal)score+=55;
+      if(!best||score>best.score)best={i:i,set:set,score:score};
+    });
+    const trailScore=-cardPoints([card])*10-(card.r===11?5:0);
+    if(!best||trailScore>best.score)best={i:i,set:null,score:trailScore};
+  });
+  const res=doPlay(1,best.i,best.set);
+  setMsg(res==="sur"?"کامپیوتر سور گرفت! 😬":res==="capture"?"کامپیوتر برگ گرفت.":"کامپیوتر یه برگ گذاشت روی میز.");
+}
+$("captureBtn").onclick=()=>{
+  if(!pickedValid())return;
+  const set=[...picked].map(i=>table[i]);
+  const res=doPlay(0,selected,set);
+  setMsg(res==="sur"?"سور! 🎉 میز رو خالی کردی.":"گرفتی! آفرین.");
+  turn=1;afterTurn();
+};
+$("trailBtn").onclick=()=>{
+  if(selected===null)return;
+  doPlay(0,selected,null);
+  setMsg("گذاشتی روی میز.");
+  turn=1;afterTurn();
+};
+function dealHands(){
+  finalDeal=deck.length<=8;
+  for(let k=0;k<4;k++){if(deck.length)hands[0].push(deck.pop());if(deck.length)hands[1].push(deck.pop());}
+}
+function endRound(){
+  roundOver=true;
+  if(lastCapturer!==null&&table.length){captured[lastCapturer].push(...table);table=[];}
+  const p0=cardPoints(captured[0])+surs[0]*5;
+  const p1=cardPoints(captured[1])+surs[1]*5;
+  scores[0]+=p0;scores[1]+=p1;
+  render();
+  const done=scores[0]>=62||scores[1]>=62;
+  $("ovTitle").textContent=done?(scores[0]>scores[1]?"بردی! 🏆":scores[1]>scores[0]?"کامپیوتر برد":"مساوی!"):"پایان دست";
+  $("ovText").textContent="این دست: تو "+fa(p0)+" امتیاز، کامپیوتر "+fa(p1)+" امتیاز. مجموع: تو "+fa(scores[0])+" — کامپیوتر "+fa(scores[1])+".";
+  $("ovBtn").textContent=done?"بازی جدید":"دست بعدی";
+  $("overlay").classList.add("show");
+  $("ovBtn").onclick=()=>{
+    $("overlay").classList.remove("show");
+    if(done){scores=[0,0];}
+    startRound();
+  };
+}
+function startRound(){
+  deck=makeDeck();table=[];hands=[[],[]];captured=[[],[]];surs=[0,0];
+  lastCapturer=null;selected=null;picked.clear();roundOver=false;busy=false;turn=0;
+  do{table=[deck.pop(),deck.pop(),deck.pop(),deck.pop()];}
+  while(table.some(c=>c.r===11)&&deck.length>=4&&(deck.push(...table),true));
+  dealHands();
+  setMsg("نوبت توئه؛ یه برگ انتخاب کن.");
+  render();
+}
+$("newBtn").onclick=()=>{scores=[0,0];startRound();};
+if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+startRound();
+</script>
+</body>
+</html>
