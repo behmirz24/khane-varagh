@@ -49,14 +49,14 @@
     position:absolute; inset:0; border-radius:12px; background:#fffdf6;
     box-shadow:0 3px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.08);
     display:flex; flex-direction:column; justify-content:space-between;
-    padding:7% 9%; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease;
-    animation:deal .28s ease both;
+    padding:6% 8%; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease;
+    animation:deal .28s ease both; overflow:hidden;
   }
   @keyframes deal{ from{ transform:translateY(-26px) scale(.92); opacity:0; } to{ transform:none; opacity:1; } }
   .card.red{ color:#c62828; } .card.black{ color:#1c2733; }
-  .card .corner{ font-weight:900; line-height:1; font-size:clamp(17px,5.4vw,26px); }
-  .card .corner small{ display:block; font-size:.82em; margin-top:1px; }
-  .card .pip{ align-self:center; font-size:clamp(30px,9.5vw,48px); line-height:1; }
+  .card .corner{ font-weight:900; line-height:1.05; font-size:clamp(15px,4.8vw,23px); white-space:nowrap; }
+  .card .corner small{ font-size:.78em; }
+  .card .pip{ align-self:center; font-size:clamp(26px,8.4vw,44px); line-height:1; }
   .card .corner.bottom{ transform:rotate(180deg); align-self:flex-end; text-align:left; }
   .card.top:hover{ transform:translateY(-3px); }
   .card.selected{ box-shadow:0 0 0 3px #ffd968, 0 10px 22px rgba(0,0,0,.55); transform:translateY(-8px); }
@@ -107,11 +107,12 @@
     position:absolute; left:0; right:0; aspect-ratio:5/7; border-radius:14px; background:#fffdf6;
     box-shadow:0 4px 14px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.08);
     display:flex; flex-direction:column; justify-content:space-between; padding:6% 8%;
+    overflow:hidden;
   }
   .pcard.red{ color:#c62828; } .pcard.black{ color:#1c2733; }
-  .pcard .corner{ font-weight:900; line-height:1; font-size:26px; text-align:right; }
-  .pcard .corner small{ display:block; font-size:.82em; margin-top:1px; }
-  .pcard .pip{ align-self:center; font-size:52px; line-height:1; }
+  .pcard .corner{ font-weight:900; line-height:1.05; font-size:24px; text-align:right; white-space:nowrap; }
+  .pcard .corner small{ font-size:.78em; }
+  .pcard .pip{ align-self:center; font-size:48px; line-height:1; }
   .pcard .corner.bottom{ transform:rotate(180deg); align-self:flex-end; text-align:left; }
 </style>
 </head>
