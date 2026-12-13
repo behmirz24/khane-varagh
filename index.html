@@ -13,7 +13,7 @@
     background:
       radial-gradient(120% 90% at 50% 0%, #0a5c46 0%, #06402f 55%, #042e21 100%);
     color:#f3e9cf; min-height:100dvh; display:flex; flex-direction:column;
-    overflow-x:hidden; user-select:none;
+    overflow-x:hidden; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   }
   body::before{
     content:""; position:fixed; inset:0; pointer-events:none; opacity:.16;
@@ -134,7 +134,7 @@
   <button id="undoBtn" class="ghost">برگشت</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
 </div>
-<footer>هدف: آخرش فقط چهار تا تک بمونه = ۱۰۰٪<br>انگشتت رو روی یه ستون نگه دار تا برگ‌های زیرش رو ببینی</footer>
+<footer>هدف: آخرش فقط چهار تا تک بمونه = ۱۰۰٪<br>روی برگ‌های زیرین بزن تا واضح ببینیشون</footer>
 
 <div id="peek">
   <div class="peek-box">
@@ -190,31 +190,29 @@ function scoreOf(piles){
 const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const rankLabel = r => r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);
 let deck=[], piles=[[],[],[],[]], history=[], selected=null, over=false, busy=false;
-let pressTimer=null, peekSwallow=false;
-
-function showPeek(i){
+const SUIT_NAMES=["پیک","دل","گشنیز","خشت"];
+function cardName(c){
+  const r=c.r===14?"تک":c.r===13?"شاه":c.r===12?"بی‌بی":c.r===11?"سرباز":fa(c.r);
+  return r+" "+SUIT_NAMES[c.s];
+}
+function showCard(c){
   const stack=document.getElementById("peekStack");
-  const cards=piles[i];
-  document.getElementById("peekTitle").textContent=
-    "برگ‌های این ستون ("+fa(cards.length)+" تا) — از پایین به بالا";
+  document.getElementById("peekTitle").textContent=cardName(c);
   stack.innerHTML="";
-  const step=cards.length>8?30:38;
-  stack.style.height="calc(min(48vw,190px)*1.4 + "+((cards.length-1)*step)+"px)";
-  cards.forEach((c,idx)=>{
-    const el=document.createElement("div");
-    el.className="pcard "+((c.s===1||c.s===3)?"red":"black");
-    el.style.top=(idx*step)+"px";
-    el.innerHTML=
-      '<div class="corner">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>'+
-      '<div class="pip">'+SUITS[c.s]+'</div>'+
-      '<div class="corner bottom">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>';
-    stack.appendChild(el);
-  });
+  stack.style.height="calc(min(48vw,190px)*1.4)";
+  const el=document.createElement("div");
+  el.className="pcard "+((c.s===1||c.s===3)?"red":"black");
+  el.style.top="0";
+  el.innerHTML=
+    '<div class="corner">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>'+
+    '<div class="pip">'+SUITS[c.s]+'</div>'+
+    '<div class="corner bottom">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>';
+  stack.appendChild(el);
   document.getElementById("peek").classList.add("show");
 }
-function hidePeek(){ document.getElementById("peek").classList.remove("show"); }
-window.addEventListener("pointerup",()=>{ clearTimeout(pressTimer); hidePeek(); });
-window.addEventListener("pointercancel",()=>{ clearTimeout(pressTimer); hidePeek(); });
+document.getElementById("peek").addEventListener("click",()=>{
+  document.getElementById("peek").classList.remove("show");
+});
 
 const board=document.getElementById("board");
 const msg=document.getElementById("msg");
@@ -243,24 +241,20 @@ function render(){
     const pile=document.createElement("div");
     pile.className="pile"+((selected!==null && piles[i].length===0)?" empty-hint":"");
     pile.onclick=()=>tapPile(i);
-    pile.addEventListener("pointerdown",()=>{
-      clearTimeout(pressTimer);
-      if(piles[i].length>1) pressTimer=setTimeout(()=>{ peekSwallow=true; showPeek(i); },350);
-    });
-    pile.addEventListener("pointerleave",()=>clearTimeout(pressTimer));
     pile.addEventListener("contextmenu",e=>e.preventDefault());
     piles[i].forEach((c,idx)=>{
       const el=document.createElement("div");
       const isTop=idx===piles[i].length-1;
       el.className="card "+((c.s===1||c.s===3)?"red":"black")+(isTop?" top":"")+
         ((selected===i&&isTop)?" selected":"");
-      el.style.top=(idx*20)+"px";
+      el.style.top=(idx*24)+"px";
       el.style.height="100%";
       el.innerHTML=
         '<div class="corner">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>'+
         '<div class="pip">'+SUITS[c.s]+'</div>'+
         '<div class="corner bottom">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>';
       if(isTop) el.onclick=(e)=>{ e.stopPropagation(); tapCard(i,el); };
+      else el.onclick=(e)=>{ e.stopPropagation(); showCard(c); };
       pile.appendChild(el);
     });
     board.appendChild(pile);
@@ -273,7 +267,6 @@ function render(){
 }
 
 function tapCard(i,el){
-  if(peekSwallow){ peekSwallow=false; return; }
   if(over||busy) return;
   if(canDiscard(piles,i)){
     busy=true; snapshot(); selected=null;
@@ -291,7 +284,6 @@ function tapCard(i,el){
   }
 }
 function tapPile(i){
-  if(peekSwallow){ peekSwallow=false; return; }
   if(over||busy) return;
   if(selected!==null && piles[i].length===0 && selected!==i){
     snapshot();
