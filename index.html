@@ -6,7 +6,8 @@
 <title>خانه ورق — فال درصد</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+      -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   html, body { margin:0; padding:0; height:100%; }
   body {
     font-family: Vazirmatn, Tahoma, system-ui, sans-serif;
@@ -123,6 +124,7 @@
   <div class="chips">
     <span class="chip">ورق باقی‌مانده: <b id="deckCount">۵۲</b></span>
     <span class="chip">حذف‌شده: <b id="goneCount">۰</b></span>
+    <span class="chip" id="undoChip" style="display:none">جریمه برگشت: <b id="undoCount">۰</b>٪</span>
   </div>
 </header>
 
@@ -131,7 +133,7 @@
 
 <div id="controls">
   <button id="dealBtn">چهار تای بعدی 🂠</button>
-  <button id="undoBtn" class="ghost">برگشت</button>
+  <button id="undoBtn" class="ghost">برگشت (−۱٪)</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
 </div>
 <footer>هدف: آخرش فقط چهار تا تک بمونه = ۱۰۰٪<br>روی برگ‌های زیرین بزن تا واضح ببینیشون</footer>
@@ -177,19 +179,19 @@ function usefulMove(piles){
   const hasDeep=[0,1,2,3].some(i=>piles[i].length>1);
   return hasEmpty && hasDeep;
 }
-function scoreOf(piles){
+function scoreOf(piles, undoPenalty){
   let remaining=0, acesTop=0;
   for(let i=0;i<4;i++){ remaining+=piles[i].length;
     const t=topOf(piles,i); if(t && t.r===14) acesTop++; }
   const extra=remaining-acesTop;
-  const pct=Math.max(0, acesTop*25-extra);
+  const pct=Math.max(0, acesTop*25-extra-(undoPenalty||0));
   return {remaining:remaining, acesTop:acesTop, extra:extra, pct:pct};
 }
 // LOGIC END
 
 const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const rankLabel = r => r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);
-let deck=[], piles=[[],[],[],[]], history=[], selected=null, over=false, busy=false;
+let deck=[], piles=[[],[],[],[]], history=[], selected=null, over=false, busy=false, undoCount=0;
 const SUIT_NAMES=["پیک","دل","گشنیز","خشت"];
 function cardName(c){
   const r=c.r===14?"تک":c.r===13?"شاه":c.r===12?"بی‌بی":c.r===11?"سرباز":fa(c.r);
@@ -221,7 +223,7 @@ function snapshot(){ history.push(JSON.stringify({deck:deck,piles:piles})); if(h
 function restore(s){ const o=JSON.parse(s); deck=o.deck; piles=o.piles; }
 
 function newGame(){
-  deck=makeDeck(); piles=[[],[],[],[]]; history=[]; selected=null; over=false;
+  deck=makeDeck(); piles=[[],[],[],[]]; history=[]; selected=null; over=false; undoCount=0;
   document.getElementById("overlay").classList.remove("show");
   dealRow(true);
   setMsg("چهار ورق رو شد. از هر خال، کوچیک‌تر رو حذف کن!");
@@ -264,6 +266,8 @@ function render(){
   document.getElementById("goneCount").textContent=fa(52-deck.length-remaining);
   document.getElementById("dealBtn").disabled=!deck.length||over;
   document.getElementById("undoBtn").disabled=!history.length||over;
+  document.getElementById("undoChip").style.display=undoCount?"":"none";
+  document.getElementById("undoCount").textContent="−"+fa(undoCount);
 }
 
 function tapCard(i,el){
@@ -302,11 +306,12 @@ function checkEnd(){
   if(deck.length) return false;
   if(anyDiscard(piles) || usefulMove(piles)) return false;
   over=true; render();
-  const sc=scoreOf(piles);
+  const sc=scoreOf(piles, undoCount);
   document.getElementById("finalPct").textContent=fa(sc.pct)+"٪";
   document.getElementById("finalSub").textContent=
-    sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
-    fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.";
+    (sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
+    fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.") +
+    (undoCount ? " جریمه برگشت: −"+fa(undoCount)+"٪" : "");
   setTimeout(()=>document.getElementById("overlay").classList.add("show"),450);
   return true;
 }
@@ -314,12 +319,13 @@ function checkEnd(){
 document.getElementById("dealBtn").onclick=()=>{ if(!over&&!busy) dealRow(false); };
 document.getElementById("undoBtn").onclick=()=>{
   if(!history.length||busy) return;
-  restore(history.pop()); selected=null; over=false; render(); setMsg("برگشتیم عقب.");
+  restore(history.pop()); selected=null; over=false; undoCount++; render();
+  setMsg("برگشتیم عقب؛ ۱٪ از امتیازت کم شد.");
 };
 document.getElementById("newBtn").onclick=newGame;
 document.getElementById("againBtn").onclick=newGame;
 document.getElementById("shareBtn").onclick=()=>{
-  const sc=scoreOf(piles);
+  const sc=scoreOf(piles, undoCount);
   const text="من توی فال درصد "+fa(sc.pct)+"٪ گرفتم! 🃏 تو چند می‌گیری؟";
   const url=location.href;
   if(window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink){
