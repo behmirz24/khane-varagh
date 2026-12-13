@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>خانه ورق — فال درصد</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; }
+  body {
+    font-family: Vazirmatn, Tahoma, system-ui, sans-serif;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #0a5c46 0%, #06402f 55%, #042e21 100%);
+    color:#f3e9cf; min-height:100dvh; display:flex; flex-direction:column;
+    overflow-x:hidden; user-select:none;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.16;
+    background-image:
+      repeating-linear-gradient(45deg, transparent 0 26px, rgba(212,175,55,.5) 26px 27px, transparent 27px 54px),
+      repeating-linear-gradient(-45deg, transparent 0 26px, rgba(64,196,190,.45) 26px 27px, transparent 27px 54px);
+  }
+  header{ text-align:center; padding:14px 12px 4px; position:relative; z-index:1; }
+  .brand{ font-size:13px; letter-spacing:.5px; color:#9fd8c9; }
+  h1{
+    margin:2px 0 0; font-size:34px; font-weight:900;
+    background:linear-gradient(180deg,#ffe9a8,#d4af37 60%,#a97e1c);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 2px 18px rgba(212,175,55,.15);
+  }
+  .chips{ display:flex; gap:8px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .chip{
+    background:rgba(0,0,0,.28); border:1px solid rgba(212,175,55,.45);
+    border-radius:999px; padding:4px 14px; font-size:13px; color:#f3e9cf;
+  }
+  .chip b{ color:#ffd968; }
+  #board{
+    flex:1; display:flex; justify-content:center; align-items:flex-start;
+    gap:3.2vw; padding:18px 3vw 8px; position:relative; z-index:1;
+  }
+  .pile{
+    width:min(21vw,104px); aspect-ratio: 5/7; position:relative;
+    border-radius:12px; border:2px dashed rgba(212,175,55,.35);
+    background:rgba(0,0,0,.16);
+  }
+  .pile.empty-hint{ border-color:rgba(255,217,104,.9); background:rgba(255,217,104,.08); }
+  .card{
+    position:absolute; inset:0; border-radius:12px; background:#fffdf6;
+    box-shadow:0 3px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.08);
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:7% 9%; cursor:pointer; transition:transform .18s ease, box-shadow .18s ease;
+    animation:deal .28s ease both;
+  }
+  @keyframes deal{ from{ transform:translateY(-26px) scale(.92); opacity:0; } to{ transform:none; opacity:1; } }
+  .card.red{ color:#c62828; } .card.black{ color:#1c2733; }
+  .card .corner{ font-weight:900; line-height:1; font-size:clamp(17px,5.4vw,26px); }
+  .card .corner small{ display:block; font-size:.82em; margin-top:1px; }
+  .card .pip{ align-self:center; font-size:clamp(30px,9.5vw,48px); line-height:1; }
+  .card .corner.bottom{ transform:rotate(180deg); align-self:flex-end; text-align:left; }
+  .card.top:hover{ transform:translateY(-3px); }
+  .card.selected{ box-shadow:0 0 0 3px #ffd968, 0 10px 22px rgba(0,0,0,.55); transform:translateY(-8px); }
+  .card.shake{ animation:shake .3s ease; }
+  @keyframes shake{ 25%{transform:translateX(4px)} 50%{transform:translateX(-4px)} 75%{transform:translateX(3px)} }
+  .card.gone{ transition:all .3s ease; transform:translateY(-34px) scale(.8) rotate(-6deg); opacity:0; }
+  #msg{ text-align:center; min-height:24px; font-size:14px; color:#cfe8dc; padding:2px 16px; position:relative; z-index:1; }
+  #controls{
+    display:flex; gap:10px; justify-content:center; padding:10px 12px 20px;
+    position:relative; z-index:1; flex-wrap:wrap;
+  }
+  button{
+    font-family:inherit; font-size:16px; font-weight:800; border:none; cursor:pointer;
+    border-radius:14px; padding:13px 22px; color:#2a1e04;
+    background:linear-gradient(180deg,#ffe9a8,#d4af37); box-shadow:0 4px 14px rgba(0,0,0,.4);
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  button:active{ transform:scale(.96); }
+  button:disabled{ opacity:.38; cursor:default; }
+  button.ghost{
+    background:rgba(0,0,0,.3); color:#f3e9cf; border:1px solid rgba(212,175,55,.55);
+    box-shadow:none; font-weight:700;
+  }
+  #overlay{
+    position:fixed; inset:0; z-index:5; display:none; align-items:center; justify-content:center;
+    background:rgba(2,24,17,.78); backdrop-filter:blur(3px); padding:20px;
+  }
+  #overlay.show{ display:flex; }
+  .panel{
+    background:linear-gradient(180deg,#0a4a38,#063325); border:1.5px solid rgba(212,175,55,.65);
+    border-radius:22px; padding:28px 26px; text-align:center; max-width:340px; width:100%;
+    box-shadow:0 18px 50px rgba(0,0,0,.6); animation:pop .35s ease both;
+  }
+  @keyframes pop{ from{ transform:scale(.85); opacity:0; } to{ transform:none; opacity:1; } }
+  .panel .pct{ font-size:64px; font-weight:900; color:#ffd968; line-height:1.1; }
+  .panel .sub{ color:#cfe8dc; font-size:15px; margin:6px 0 4px; }
+  .panel .btns{ display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+  footer{ text-align:center; font-size:12px; color:#7fb5a3; padding-bottom:12px; position:relative; z-index:1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🍊 خانه ورق</div>
+  <h1>فال درصد</h1>
+  <div class="chips">
+    <span class="chip">ورق باقی‌مانده: <b id="deckCount">۵۲</b></span>
+    <span class="chip">حذف‌شده: <b id="goneCount">۰</b></span>
+  </div>
+</header>
+
+<div id="board"></div>
+<div id="msg">چهار ورق رو شد. از هر خال، کوچیک‌تر رو حذف کن!</div>
+
+<div id="controls">
+  <button id="dealBtn">چهار تای بعدی 🂠</button>
+  <button id="undoBtn" class="ghost">برگشت</button>
+  <button id="newBtn" class="ghost">بازی جدید</button>
+</div>
+<footer>هدف: آخرش فقط چهار تا تک بمونه = ۱۰۰٪</footer>
+
+<div id="overlay">
+  <div class="panel">
+    <div style="font-size:15px;color:#9fd8c9">فالت این شد</div>
+    <div class="pct" id="finalPct">۰٪</div>
+    <div class="sub" id="finalSub"></div>
+    <div class="btns">
+      <button id="shareBtn">به چالش بکش دوستت رو 📨</button>
+      <button id="againBtn" class="ghost">یه دست دیگه</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// LOGIC START
+const SUITS = ["♠","♥","♣","♦"];
+function makeDeck(){
+  const d=[];
+  for(let s=0;s<4;s++) for(let r=2;r<=14;r++) d.push({s:s,r:r});
+  for(let i=d.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; }
+  return d;
+}
+function topOf(piles,i){ const p=piles[i]; return p.length?p[p.length-1]:null; }
+function canDiscard(piles,i){
+  const c=topOf(piles,i); if(!c) return false;
+  for(let j=0;j<4;j++){ if(j===i) continue; const o=topOf(piles,j);
+    if(o && o.s===c.s && o.r>c.r) return true; }
+  return false;
+}
+function anyDiscard(piles){ return [0,1,2,3].some(i=>canDiscard(piles,i)); }
+function usefulMove(piles){
+  const hasEmpty=[0,1,2,3].some(i=>piles[i].length===0);
+  const hasDeep=[0,1,2,3].some(i=>piles[i].length>1);
+  return hasEmpty && hasDeep;
+}
+function scoreOf(piles){
+  let remaining=0, acesTop=0;
+  for(let i=0;i<4;i++){ remaining+=piles[i].length;
+    const t=topOf(piles,i); if(t && t.r===14) acesTop++; }
+  const extra=remaining-acesTop;
+  const pct=Math.max(0, acesTop*25-extra);
+  return {remaining:remaining, acesTop:acesTop, extra:extra, pct:pct};
+}
+// LOGIC END
+
+const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const rankLabel = r => r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);
+let deck=[], piles=[[],[],[],[]], history=[], selected=null, over=false, busy=false;
+
+const board=document.getElementById("board");
+const msg=document.getElementById("msg");
+
+function snapshot(){ history.push(JSON.stringify({deck:deck,piles:piles})); if(history.length>200) history.shift(); }
+function restore(s){ const o=JSON.parse(s); deck=o.deck; piles=o.piles; }
+
+function newGame(){
+  deck=makeDeck(); piles=[[],[],[],[]]; history=[]; selected=null; over=false;
+  document.getElementById("overlay").classList.remove("show");
+  dealRow(true);
+  setMsg("چهار ورق رو شد. از هر خال، کوچیک‌تر رو حذف کن!");
+}
+function dealRow(first){
+  if(!deck.length) return;
+  if(!first) snapshot();
+  selected=null;
+  for(let i=0;i<4 && deck.length;i++) piles[i].push(deck.pop());
+  render(); checkEnd();
+}
+function setMsg(t){ msg.textContent=t; }
+
+function render(){
+  board.innerHTML="";
+  for(let i=0;i<4;i++){
+    const pile=document.createElement("div");
+    pile.className="pile"+((selected!==null && piles[i].length===0)?" empty-hint":"");
+    pile.onclick=()=>tapPile(i);
+    piles[i].forEach((c,idx)=>{
+      const el=document.createElement("div");
+      const isTop=idx===piles[i].length-1;
+      el.className="card "+((c.s===1||c.s===3)?"red":"black")+(isTop?" top":"")+
+        ((selected===i&&isTop)?" selected":"");
+      el.style.top=(idx*16)+"px";
+      el.style.height="100%";
+      el.innerHTML=
+        '<div class="corner">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>'+
+        '<div class="pip">'+SUITS[c.s]+'</div>'+
+        '<div class="corner bottom">'+rankLabel(c.r)+'<small>'+SUITS[c.s]+'</small></div>';
+      if(isTop) el.onclick=(e)=>{ e.stopPropagation(); tapCard(i,el); };
+      pile.appendChild(el);
+    });
+    board.appendChild(pile);
+  }
+  const remaining=piles.reduce((a,p)=>a+p.length,0);
+  document.getElementById("deckCount").textContent=fa(deck.length);
+  document.getElementById("goneCount").textContent=fa(52-deck.length-remaining);
+  document.getElementById("dealBtn").disabled=!deck.length||over;
+  document.getElementById("undoBtn").disabled=!history.length||over;
+}
+
+function tapCard(i,el){
+  if(over||busy) return;
+  if(canDiscard(piles,i)){
+    busy=true; snapshot(); selected=null;
+    el.classList.add("gone");
+    setTimeout(()=>{ piles[i].pop(); busy=false; render(); afterAction(); },260);
+    return;
+  }
+  if(piles[i].length>1 || piles.some(p=>p.length===0)){
+    selected=(selected===i?null:i);
+    if(selected!==null) setMsg("حالا روی خونه‌ی خالی بزن تا ورق بره اونجا.");
+    render();
+  } else {
+    el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    setMsg("این ورق حذف نمی‌شه؛ باید یه ورق بزرگ‌تر از همون خال روش باشه.");
+  }
+}
+function tapPile(i){
+  if(over||busy) return;
+  if(selected!==null && piles[i].length===0 && selected!==i){
+    snapshot();
+    piles[i].push(piles[selected].pop());
+    selected=null; render(); afterAction();
+  }
+}
+function afterAction(){
+  if(checkEnd()) return;
+  if(!anyDiscard(piles) && !usefulMove(piles) && deck.length)
+    setMsg("حرکتی نمونده؛ چهار تای بعدی رو رو کن.");
+  else if(anyDiscard(piles))
+    setMsg("یه ورق قابل حذفه؛ پیداش کن!");
+}
+function checkEnd(){
+  if(deck.length) return false;
+  if(anyDiscard(piles) || usefulMove(piles)) return false;
+  over=true; render();
+  const sc=scoreOf(piles);
+  document.getElementById("finalPct").textContent=fa(sc.pct)+"٪";
+  document.getElementById("finalSub").textContent=
+    sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
+    fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.";
+  setTimeout(()=>document.getElementById("overlay").classList.add("show"),450);
+  return true;
+}
+
+document.getElementById("dealBtn").onclick=()=>{ if(!over&&!busy) dealRow(false); };
+document.getElementById("undoBtn").onclick=()=>{
+  if(!history.length||busy) return;
+  restore(history.pop()); selected=null; over=false; render(); setMsg("برگشتیم عقب.");
+};
+document.getElementById("newBtn").onclick=newGame;
+document.getElementById("againBtn").onclick=newGame;
+document.getElementById("shareBtn").onclick=()=>{
+  const sc=scoreOf(piles);
+  const text="من توی فال درصد "+fa(sc.pct)+"٪ گرفتم! 🃏 تو چند می‌گیری؟";
+  const url=location.href;
+  if(window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink){
+    Telegram.WebApp.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text));
+  } else if(navigator.share){
+    navigator.share({title:"فال درصد", text:text, url:url}).catch(()=>{});
+  } else {
+    navigator.clipboard && navigator.clipboard.writeText(text+" "+url);
+    setMsg("متن چالش کپی شد؛ برای دوستت بفرست!");
+    document.getElementById("overlay").classList.remove("show");
+  }
+};
+
+if(window.Telegram && Telegram.WebApp){ Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+newGame();
+</script>
+</body>
+</html>
