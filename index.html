@@ -193,7 +193,7 @@ function scoreOf(piles, undoPenalty){
 const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const rankLabel = r => r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);
 let deck=[], piles=[[],[],[],[]], history=[], selected=null, over=false, busy=false, undoCount=0;
-let startTime=0, penaltySec=0, timerInt=null, finalTime=0;
+let startTime=0, penaltySec=0, timerInt=null, finalTime=0, discardTimer=null;
 function fmtTime(sec){
   const m=Math.floor(sec/60), s=Math.floor(sec%60);
   return fa(m)+":"+fa(String(s).padStart(2,"0"));
@@ -231,6 +231,7 @@ function snapshot(){ history.push(JSON.stringify({deck:deck,piles:piles})); if(h
 function restore(s){ const o=JSON.parse(s); deck=o.deck; piles=o.piles; }
 
 function newGame(){
+  clearTimeout(discardTimer); busy=false;
   deck=makeDeck(); piles=[[],[],[],[]]; history=[]; selected=null; over=false; undoCount=0;
   startTime=Date.now(); penaltySec=0; finalTime=0;
   clearInterval(timerInt); tickTimer(); timerInt=setInterval(tickTimer,250);
@@ -285,7 +286,7 @@ function tapCard(i,el){
   if(canDiscard(piles,i)){
     busy=true; snapshot(); selected=null;
     el.classList.add("gone");
-    setTimeout(()=>{ piles[i].pop(); busy=false; render(); afterAction(); },260);
+    discardTimer=setTimeout(()=>{ piles[i].pop(); busy=false; render(); afterAction(); },260);
     return;
   }
   if(piles[i].length>1 || piles.some(p=>p.length===0)){
@@ -331,7 +332,8 @@ function checkEnd(){
   document.getElementById("finalSub").textContent=
     (sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
     fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.") +
-    " زمان: "+fmtTime(finalTime)+"."+recordNote;
+    " زمان: "+fmtTime(finalTime)+"."+recordNote+
+    " برگ‌های بالا: "+[0,1,2,3].map(i=>{const t=topOf(piles,i);return t?cardName(t):"خالی";}).join("، ")+".";
   setTimeout(()=>document.getElementById("overlay").classList.add("show"),450);
   return true;
 }
