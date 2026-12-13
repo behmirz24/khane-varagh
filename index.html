@@ -310,7 +310,7 @@ function tapPile(i){
 function afterAction(){
   if(checkEnd()) return;
   if(!anyDiscard(piles) && !usefulMove(piles) && deck.length)
-    setMsg("حرکتی نمونده؛ چهار تای بعدی رو رو کن.");
+    setMsg("چهار تای بعدی رو رو کن.");
   else if(anyDiscard(piles))
     setMsg("یه ورق قابل حذفه؛ پیداش کن!");
 }
