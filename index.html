@@ -245,7 +245,7 @@ function dealRow(first){
   if(!first) snapshot();
   selected=null;
   for(let i=0;i<4 && deck.length;i++) piles[i].push(deck.pop());
-  render(); checkEnd();
+  render(); afterAction();
 }
 function setMsg(t){ msg.textContent=t; }
 
