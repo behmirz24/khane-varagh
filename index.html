@@ -125,6 +125,7 @@
     <span class="chip">ورق باقی‌مانده: <b id="deckCount">۵۲</b></span>
     <span class="chip">حذف‌شده: <b id="goneCount">۰</b></span>
     <span class="chip" id="undoChip" style="display:none">جریمه برگشت: <b id="undoCount">۰</b>٪</span>
+    <span class="chip">⏱ <b id="timer">۰:۰۰</b></span>
   </div>
 </header>
 
@@ -133,7 +134,7 @@
 
 <div id="controls">
   <button id="dealBtn">چهار تای بعدی 🂠</button>
-  <button id="undoBtn" class="ghost">برگشت (−۱٪)</button>
+  <button id="undoBtn" class="ghost">برگشت (−۱٪ و +۱۰ ثانیه)</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
 </div>
 <footer>هدف: آخرش فقط چهار تا تک بمونه = ۱۰۰٪<br>روی برگ‌های زیرین بزن تا واضح ببینیشون</footer>
@@ -192,6 +193,13 @@ function scoreOf(piles, undoPenalty){
 const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const rankLabel = r => r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);
 let deck=[], piles=[[],[],[],[]], history=[], selected=null, over=false, busy=false, undoCount=0;
+let startTime=0, penaltySec=0, timerInt=null, finalTime=0;
+function fmtTime(sec){
+  const m=Math.floor(sec/60), s=Math.floor(sec%60);
+  return fa(m)+":"+fa(String(s).padStart(2,"0"));
+}
+function elapsed(){ return (Date.now()-startTime)/1000 + penaltySec; }
+function tickTimer(){ document.getElementById("timer").textContent=fmtTime(elapsed()); }
 const SUIT_NAMES=["پیک","دل","گشنیز","خشت"];
 function cardName(c){
   const r=c.r===14?"تک":c.r===13?"شاه":c.r===12?"بی‌بی":c.r===11?"سرباز":fa(c.r);
@@ -224,6 +232,8 @@ function restore(s){ const o=JSON.parse(s); deck=o.deck; piles=o.piles; }
 
 function newGame(){
   deck=makeDeck(); piles=[[],[],[],[]]; history=[]; selected=null; over=false; undoCount=0;
+  startTime=Date.now(); penaltySec=0; finalTime=0;
+  clearInterval(timerInt); tickTimer(); timerInt=setInterval(tickTimer,250);
   document.getElementById("overlay").classList.remove("show");
   dealRow(true);
   setMsg("چهار ورق رو شد. از هر خال، کوچیک‌تر رو حذف کن!");
@@ -305,13 +315,24 @@ function afterAction(){
 function checkEnd(){
   if(deck.length) return false;
   if(anyDiscard(piles) || usefulMove(piles)) return false;
-  over=true; render();
+  over=true; clearInterval(timerInt); finalTime=elapsed(); tickTimer(); render();
   const sc=scoreOf(piles, undoCount);
+  let recordNote="";
+  try{
+    const best=JSON.parse(localStorage.getItem("kv_best")||"null");
+    if(!best || sc.pct>best.pct || (sc.pct===best.pct && finalTime<best.time)){
+      localStorage.setItem("kv_best", JSON.stringify({pct:sc.pct, time:Math.round(finalTime)}));
+      recordNote=" رکورد جدید! 🏆";
+    }else{
+      recordNote=" بهترین رکوردت: "+fa(best.pct)+"٪ در "+fmtTime(best.time);
+    }
+  }catch(e){}
   document.getElementById("finalPct").textContent=fa(sc.pct)+"٪";
   document.getElementById("finalSub").textContent=
     (sc.pct===100 ? "آفرین! فقط چهار تا تک موند 👑" :
     fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.") +
-    (undoCount ? " جریمه برگشت: −"+fa(undoCount)+"٪" : "");
+    (undoCount ? " جریمه برگشت: −"+fa(undoCount)+"٪" : "") +
+    " زمان: "+fmtTime(finalTime)+"."+recordNote;
   setTimeout(()=>document.getElementById("overlay").classList.add("show"),450);
   return true;
 }
@@ -319,14 +340,15 @@ function checkEnd(){
 document.getElementById("dealBtn").onclick=()=>{ if(!over&&!busy) dealRow(false); };
 document.getElementById("undoBtn").onclick=()=>{
   if(!history.length||busy) return;
-  restore(history.pop()); selected=null; over=false; undoCount++; render();
-  setMsg("برگشتیم عقب؛ ۱٪ از امتیازت کم شد.");
+  restore(history.pop()); selected=null; over=false; undoCount++; penaltySec+=10;
+  tickTimer(); render();
+  setMsg("برگشتیم عقب؛ ۱٪ کم و ۱۰ ثانیه به زمانت اضافه شد.");
 };
 document.getElementById("newBtn").onclick=newGame;
 document.getElementById("againBtn").onclick=newGame;
 document.getElementById("shareBtn").onclick=()=>{
   const sc=scoreOf(piles, undoCount);
-  const text="من توی فال درصد "+fa(sc.pct)+"٪ گرفتم! 🃏 تو چند می‌گیری؟";
+  const text="من توی فال درصد "+fa(sc.pct)+"٪ گرفتم، در "+fmtTime(finalTime)+"! 🃏 تو چند می‌گیری؟";
   const url=location.href;
   if(window.Telegram && Telegram.WebApp && Telegram.WebApp.openTelegramLink){
     Telegram.WebApp.openTelegramLink("https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text));
