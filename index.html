@@ -154,6 +154,7 @@
     <div class="btns">
       <button id="shareBtn">به چالش بکش دوستت رو 📨</button>
       <button id="againBtn" class="ghost">یه دست دیگه</button>
+      <button id="seeBoardBtn" class="ghost">دیدن برگ‌های صفحه</button>
     </div>
   </div>
 </div>
@@ -334,7 +335,7 @@ function checkEnd(){
     fa(sc.acesTop)+" تا تک بالا موند و "+fa(sc.extra)+" برگ اضافه آوردی.") +
     " زمان: "+fmtTime(finalTime)+"."+recordNote+
     " برگ‌های بالا: "+[0,1,2,3].map(i=>{const t=topOf(piles,i);return t?cardName(t):"خالی";}).join("، ")+".";
-  setTimeout(()=>document.getElementById("overlay").classList.add("show"),450);
+  setTimeout(()=>{ if(over) document.getElementById("overlay").classList.add("show"); },1500);
   return true;
 }
 
@@ -346,6 +347,9 @@ document.getElementById("undoBtn").onclick=()=>{
   setMsg("برگشتیم عقب؛ ۱۰ ثانیه به زمانت اضافه شد.");
 };
 document.getElementById("newBtn").onclick=newGame;
+document.getElementById("seeBoardBtn").onclick=()=>{
+  document.getElementById("overlay").classList.remove("show");
+};
 document.getElementById("againBtn").onclick=newGame;
 document.getElementById("shareBtn").onclick=()=>{
   const sc=scoreOf(piles);
