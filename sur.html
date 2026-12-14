@@ -112,7 +112,7 @@ function cardPoints(cards){
 const fa=n=>String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
 function rankLabel(r){return r===14?"A":r===13?"K":r===12?"Q":r===11?"J":String(r);}
 let deck=[],table=[],hands=[[],[]],captured=[[],[]],scores=[0,0],surs=[0,0];
-let turn=0,selected=null,picked=new Set(),lastCapturer=null,finalDeal=false,busy=false,roundOver=false;
+let turn=0,selected=null,picked=new Set(),lastCapturer=null,finalDeal=false,busy=false,roundOver=false,cpuReveal=null;
 const $=id=>document.getElementById(id);
 function setMsg(t){$("msg").textContent=t;}
 function cardEl(c,cls){
@@ -128,13 +128,17 @@ function render(){
   $("surYou").textContent=fa(surs[0]);$("surCpu").textContent=fa(surs[1]);
   $("deckCount").textContent=fa(deck.length);
   const cpu=$("cpuHand");cpu.innerHTML="";
-  hands[1].forEach(()=>{const b=document.createElement("div");b.className="card back";cpu.appendChild(b);});
+  hands[1].forEach((c,i)=>{
+    if(cpuReveal&&cpuReveal.idx===i){cpu.appendChild(cardEl(c,"selected"));}
+    else{const b=document.createElement("div");b.className="card back";cpu.appendChild(b);}
+  });
   const tc=$("tableCards");tc.innerHTML="";
   const hintCards=new Set();
   if(selected!==null&&turn===0){captureOptions(hands[0][selected],table).flat().forEach(c=>hintCards.add(c));}
   table.forEach((c,i)=>{
     let cls="";
-    if(picked.has(i))cls="picked";else if(hintCards.has(c))cls="hint";
+    if(cpuReveal&&cpuReveal.set&&cpuReveal.set.includes(c))cls="picked";
+    else if(picked.has(i))cls="picked";else if(hintCards.has(c))cls="hint";
     if(turn===0&&selected!==null)cls+=" clickable";
     const el=cardEl(c,cls);
     el.onclick=()=>tapTable(i);
@@ -220,9 +224,21 @@ function afterTurn(){
 function maybeCpu(){
   if(turn!==1||roundOver)return;
   busy=true;render();
-  setTimeout(()=>{cpuMove();busy=false;turn=0;afterTurn();},750);
+  setTimeout(()=>{
+    const best=cpuChoose();
+    cpuReveal={idx:best.i,set:best.set};
+    const card=hands[1][best.i];
+    setMsg(best.set?"کامپیوتر "+cardName(card)+" رو بازی کرد و "+best.set.map(cardName).join(" + ")+" رو برداشت.":"کامپیوتر "+cardName(card)+" رو گذاشت روی میز.");
+    render();
+    setTimeout(()=>{
+      const res=doPlay(1,best.i,best.set);
+      cpuReveal=null;
+      if(res==="sur")setMsg("کامپیوتر سور گرفت! 😬");
+      busy=false;turn=0;afterTurn();
+    },1400);
+  },650);
 }
-function cpuMove(){
+function cpuChoose(){
   let best=null;
   hands[1].forEach((card,i)=>{
     const opts=captureOptions(card,table);
@@ -236,8 +252,7 @@ function cpuMove(){
       if(!best||trailScore>best.score)best={i:i,set:null,score:trailScore};
     }
   });
-  const res=doPlay(1,best.i,best.set);
-  setMsg(res==="sur"?"کامپیوتر سور گرفت! 😬":res==="capture"?"کامپیوتر برگ گرفت.":"کامپیوتر یه برگ گذاشت روی میز.");
+  return best;
 }
 function autoCapture(){
   if(turn!==0||busy||!pickedValid())return;
