@@ -77,7 +77,7 @@
   <button id="trailBtn" class="ghost" disabled>بذار روی میز</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
 </div>
-<footer>با برگت جمع کن تا بشه ۱۱؛ میز رو خالی کنی سور می‌گیری (۵ امتیاز). بازی تا ۶۲.</footer>
+<footer>با برگت جمع کن تا بشه ۱۱؛ میز رو خالی کنی سور می‌گیری (۵ امتیاز). بازی تا ۶۲. گرفتن برگ اجباریه.</footer>
 <div id="overlay"><div class="panel">
   <h2 id="ovTitle"></h2><p id="ovText"></p>
   <button id="ovBtn">ادامه</button>
@@ -155,14 +155,15 @@ function pickedValid(){
 }
 function updateButtons(){
   $("captureBtn").disabled=!(turn===0&&!busy&&pickedValid());
-  $("trailBtn").disabled=!(turn===0&&!busy&&selected!==null);
+  const sc=selectedCard();
+  $("trailBtn").disabled=!(turn===0&&!busy&&sc&&captureOptions(sc,table).length===0);
 }
 function tapHand(i){
   if(turn!==0||busy||roundOver)return;
   selected=(selected===i?null:i);picked.clear();
   if(selected!==null){
     const opts=captureOptions(hands[0][i],table);
-    setMsg(opts.length?"برگ‌های میز رو انتخاب کن و «بگیر» رو بزن، یا بذارش روی میز.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
+    setMsg(opts.length?"باید جایزه‌ات رو جمع کنی؛ برگ‌های میز رو انتخاب کن و «بگیر» رو بزن.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
     if(opts.length===1){picked=new Set(opts[0].map(c=>table.indexOf(c)));}
   }
   render();
@@ -211,8 +212,10 @@ function cpuMove(){
       if(set.length===table.length&&card.r!==11&&!finalDeal)score+=55;
       if(!best||score>best.score)best={i:i,set:set,score:score};
     });
-    const trailScore=-cardPoints([card])*10-(card.r===11?5:0);
-    if(!best||trailScore>best.score)best={i:i,set:null,score:trailScore};
+    if(opts.length===0){
+      const trailScore=-cardPoints([card])*10-(card.r===11?5:0);
+      if(!best||trailScore>best.score)best={i:i,set:null,score:trailScore};
+    }
   });
   const res=doPlay(1,best.i,best.set);
   setMsg(res==="sur"?"کامپیوتر سور گرفت! 😬":res==="capture"?"کامپیوتر برگ گرفت.":"کامپیوتر یه برگ گذاشت روی میز.");
