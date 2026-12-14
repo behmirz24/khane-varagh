@@ -36,6 +36,7 @@
   button{font-family:inherit;font-size:16px;font-weight:800;border:none;border-radius:14px;padding:12px 20px;cursor:pointer;background:linear-gradient(180deg,#ffd968,#e0a92e);color:#3a2a00;box-shadow:0 4px 0 #9a7014;}
   button:active{transform:translateY(2px);box-shadow:0 2px 0 #9a7014;}
   button:disabled{opacity:.4;cursor:default;}
+  button.opt{background:rgba(0,0,0,.3);color:#ffe9a8;border:2px solid #4ade80;box-shadow:none;font-size:15px;padding:10px 16px;}
   button.ghost{background:rgba(0,0,0,.3);color:#f3e9cf;border:1px solid rgba(255,217,104,.4);box-shadow:none;}
   footer{text-align:center;font-size:12px;color:#7fb5a3;padding:4px 12px 14px;}
   #overlay{position:fixed;inset:0;background:rgba(2,24,17,.78);display:none;align-items:center;justify-content:center;z-index:5;padding:20px;}
@@ -72,6 +73,7 @@
   <div class="zoneTitle">دست تو</div>
   <div class="cards" id="yourHand"></div>
 </section>
+<div id="optBar" class="controls" style="display:none"></div>
 <div class="controls">
   <button id="trailBtn" class="ghost" disabled>بذار روی میز</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
@@ -145,6 +147,24 @@ function render(){
     yh.appendChild(el);
   });
   updateButtons();
+  renderOptions();
+}
+function suitName(s){return ["پیک","دل","گشنیز","خشت"][s];}
+function cardName(c){const r={14:"تک",13:"شاه",12:"بی‌بی",11:"سرباز"}[c.r]||fa(c.r);return r+" "+suitName(c.s);}
+function renderOptions(){
+  const bar=$("optBar");bar.innerHTML="";
+  const card=selectedCard();
+  if(turn!==0||busy||!card){bar.style.display="none";return;}
+  const opts=captureOptions(card,table);
+  if(opts.length<2){bar.style.display="none";return;}
+  bar.style.display="flex";
+  opts.forEach(set=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.textContent="بردار: "+set.map(cardName).join(" + ");
+    b.onclick=()=>{picked=new Set(set.map(c=>table.indexOf(c)));autoCapture();};
+    bar.appendChild(b);
+  });
 }
 function selectedCard(){return selected===null?null:hands[0][selected];}
 function pickedValid(){
@@ -160,7 +180,7 @@ function tapHand(i){
   selected=(selected===i?null:i);picked.clear();
   if(selected!==null){
     const opts=captureOptions(hands[0][i],table);
-    setMsg(opts.length?"باید جایزه‌ات رو جمع کنی؛ برگ‌های میز رو بزن تا خودش بگیره.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
+    setMsg(opts.length>1?"دو راه داری؛ خودت انتخاب کن کدوم رو برداری.":opts.length?"باید جایزه‌ات رو جمع کنی؛ خودش می‌گیره.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
     if(opts.length===1){picked=new Set(opts[0].map(c=>table.indexOf(c)));setTimeout(autoCapture,380);}
   }
   render();
@@ -169,7 +189,8 @@ function tapTable(i){
   if(turn!==0||busy||selected===null)return;
   if(picked.has(i))picked.delete(i);else picked.add(i);
   render();
-  if(pickedValid())setTimeout(autoCapture,300);
+  const card=selectedCard();
+  if(pickedValid()&&card&&captureOptions(card,table).length===1)setTimeout(autoCapture,300);
 }
 function doPlay(player,handIdx,takeSet){
   const card=hands[player].splice(handIdx,1)[0];
