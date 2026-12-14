@@ -91,7 +91,7 @@ function makeDeck(){const d=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push(
 function val(c){return c.r===14?1:c.r;}
 function captureOptions(card,table){
   const opts=[];
-  if(card.r===11){const take=table.filter(c=>c.r<=11);if(take.length)opts.push(take);return opts;}
+  if(card.r===11){const take=table.filter(c=>c.r<=11||c.r===14);if(take.length)opts.push(take);return opts;}
   if(card.r===12||card.r===13){table.filter(c=>c.r===card.r).forEach(c=>opts.push([c]));return opts;}
   const need=11-val(card);const nums=table.filter(c=>c.r<=10||c.r===14);
   const n=nums.length;
