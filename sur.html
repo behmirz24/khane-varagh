@@ -212,6 +212,21 @@ function doPlay(player,handIdx,takeSet){
   table.push(card);
   return "trail";
 }
+function checkAutoLast(){
+  if(turn!==0||busy||roundOver||hands[0].length!==1)return;
+  const card=hands[0][0];
+  const opts=captureOptions(card,table);
+  if(opts.length>1){selected=0;setMsg("برگ آخرته؛ دو راه داری، خودت انتخاب کن.");render();return;}
+  busy=true;selected=0;
+  picked=opts.length?new Set(opts[0].map(c=>table.indexOf(c))):new Set();
+  setMsg("برگ آخرت خودش می‌ره روی میز.");
+  render();
+  setTimeout(()=>{
+    const res=doPlay(0,0,opts.length?opts[0]:null);
+    if(res==="sur")setMsg("سور! 🎉 میز رو خالی کردی.");
+    busy=false;turn=1;afterTurn();
+  },700);
+}
 function afterTurn(){
   selected=null;picked.clear();render();
   if(hands[0].length===0&&hands[1].length===0){
@@ -220,6 +235,7 @@ function afterTurn(){
     return;
   }
   maybeCpu();
+  checkAutoLast();
 }
 function maybeCpu(){
   if(turn!==1||roundOver)return;
