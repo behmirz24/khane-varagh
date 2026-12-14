@@ -73,7 +73,6 @@
   <div class="cards" id="yourHand"></div>
 </section>
 <div class="controls">
-  <button id="captureBtn" disabled>بگیر</button>
   <button id="trailBtn" class="ghost" disabled>بذار روی میز</button>
   <button id="newBtn" class="ghost">بازی جدید</button>
 </div>
@@ -154,17 +153,15 @@ function pickedValid(){
   return captureOptions(card,table).some(opt=>opt.length===set.length&&opt.every(c=>set.includes(c)));
 }
 function updateButtons(){
-  $("captureBtn").disabled=!(turn===0&&!busy&&pickedValid());
-  const sc=selectedCard();
-  $("trailBtn").disabled=!(turn===0&&!busy&&sc&&captureOptions(sc,table).length===0);
+  $("trailBtn").disabled=!(turn===0&&!busy&&selected!==null);
 }
 function tapHand(i){
   if(turn!==0||busy||roundOver)return;
   selected=(selected===i?null:i);picked.clear();
   if(selected!==null){
     const opts=captureOptions(hands[0][i],table);
-    setMsg(opts.length?"باید جایزه‌ات رو جمع کنی؛ برگ‌های میز رو انتخاب کن و «بگیر» رو بزن.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
-    if(opts.length===1){picked=new Set(opts[0].map(c=>table.indexOf(c)));}
+    setMsg(opts.length?"باید جایزه‌ات رو جمع کنی؛ برگ‌های میز رو بزن تا خودش بگیره.":"با این برگ چیزی نمی‌گیری؛ بذارش روی میز.");
+    if(opts.length===1){picked=new Set(opts[0].map(c=>table.indexOf(c)));setTimeout(autoCapture,380);}
   }
   render();
 }
@@ -172,6 +169,7 @@ function tapTable(i){
   if(turn!==0||busy||selected===null)return;
   if(picked.has(i))picked.delete(i);else picked.add(i);
   render();
+  if(pickedValid())setTimeout(autoCapture,300);
 }
 function doPlay(player,handIdx,takeSet){
   const card=hands[player].splice(handIdx,1)[0];
@@ -220,15 +218,16 @@ function cpuMove(){
   const res=doPlay(1,best.i,best.set);
   setMsg(res==="sur"?"کامپیوتر سور گرفت! 😬":res==="capture"?"کامپیوتر برگ گرفت.":"کامپیوتر یه برگ گذاشت روی میز.");
 }
-$("captureBtn").onclick=()=>{
-  if(!pickedValid())return;
+function autoCapture(){
+  if(turn!==0||busy||!pickedValid())return;
   const set=[...picked].map(i=>table[i]);
   const res=doPlay(0,selected,set);
   setMsg(res==="sur"?"سور! 🎉 میز رو خالی کردی.":"گرفتی! آفرین.");
   turn=1;afterTurn();
-};
+}
 $("trailBtn").onclick=()=>{
   if(selected===null)return;
+  if(captureOptions(selectedCard(),table).length){setMsg("نمی‌شه رفیق؛ باید جایزه‌ات رو جمع کنی 😄");return;}
   doPlay(0,selected,null);
   setMsg("گذاشتی روی میز.");
   turn=1;afterTurn();
